@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  ArrowLeft, ArrowUpLeft, Bell, CarFront, Check, ChevronDown, Clock3,
+  ArrowLeft, ArrowUpLeft, CarFront, Check, ChevronDown, Clock3,
   Globe2, Headphones, MapPin, Menu, Moon, Navigation, ShieldCheck,
   Sparkles, Sun, Users, Wallet, X, Zap
 } from 'lucide-react'
@@ -10,6 +10,7 @@ type RideType = 'economy' | 'comfort' | 'family' | 'premium'
 type Language = 'ar' | 'en'
 
 const cities = ['دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','درعا','السويداء','دير الزور','الرقة','الحسكة','القنيطرة']
+const cityLabels: Record<string, string> = { 'دمشق':'Damascus','حلب':'Aleppo','حمص':'Homs','حماة':'Hama','اللاذقية':'Latakia','طرطوس':'Tartus','إدلب':'Idlib','درعا':'Daraa','السويداء':'As-Suwayda','دير الزور':'Deir ez-Zor','الرقة':'Raqqa','الحسكة':'Al-Hasakah','القنيطرة':'Quneitra' }
 const rideTypes: { id: RideType; icon: typeof CarFront; ar: string; en: string; detailAr: string; detailEn: string }[] = [
   { id: 'economy', icon: CarFront, ar: 'اقتصادية', en: 'Economy', detailAr: 'مشاويرك اليومية ببساطة', detailEn: 'Everyday rides, made simple' },
   { id: 'comfort', icon: Sparkles, ar: 'مريحة', en: 'Comfort', detailAr: 'مساحة وراحة أكثر', detailEn: 'More room, more comfort' },
@@ -20,7 +21,7 @@ const rideTypes: { id: RideType; icon: typeof CarFront; ar: string; en: string; 
 const copy = {
   ar: {
     nav: ['الرئيسية','كيف تعمل','للسائقين','عن توصيلة'],
-    signIn: 'تسجيل الدخول', eyebrow: 'حركة أذكى، لكل يوم', titleA: 'كل طريق يبدأ', titleB: 'بخطوة توصيلة.', intro: 'تنقّل داخل سوريا بتجربة بسيطة وواضحة. اختر وجهتك، تعرّف على خيارات الرحلة، وخلك على اطلاع بكل خطوة.',
+    signIn: 'ابدأ الآن', eyebrow: 'حركة أذكى، لكل يوم', titleA: 'كل طريق يبدأ', titleB: 'بخطوة توصيلة.', intro: 'تنقّل داخل سوريا بتجربة بسيطة وواضحة. اختر وجهتك، تعرّف على خيارات الرحلة، وخلك على اطلاع بكل خطوة.',
     safe: 'تجربة واضحة', fast: 'خطوات سهلة', local: 'مصممة لسوريا',
     bookingTag: 'خطّط لمشوارك', bookingTitle: 'إلى أين نوصلك؟', city: 'المدينة', pickup: 'من وين؟', destination: 'لوين؟', pickupHint: 'نقطة الانطلاق', destinationHint: 'الوجهة المطلوبة', locate: 'موقعي', chooseRide: 'اختر نوع الرحلة', cash: 'الدفع النقدي عند توفر الخدمة', estimate: 'السعر يُعرض بعد تفعيل المسارات والتسعير', submit: 'تابع طلب الرحلة',
     setup: 'المنصة قيد التجهيز', setupDetail: 'الحجز الفعلي يحتاج إعداد الخرائط ومشروع قاعدة البيانات المخصص قبل استقبال الرحلات.',
@@ -31,7 +32,7 @@ const copy = {
   },
   en: {
     nav: ['Home','How it works','For drivers','About TAWSiLA'],
-    signIn: 'Sign in', eyebrow: 'Smarter mobility, every day', titleA: 'Every journey starts', titleB: 'with TAWSiLA.', intro: 'Move around Syria with a simpler, clearer experience. Choose your destination, explore ride options, and stay informed at every step.',
+    signIn: 'Get started', eyebrow: 'Smarter mobility, every day', titleA: 'Every journey starts', titleB: 'with TAWSiLA.', intro: 'Move around Syria with a simpler, clearer experience. Choose your destination, explore ride options, and stay informed at every step.',
     safe: 'Clear experience', fast: 'Simple steps', local: 'Made for Syria',
     bookingTag: 'Plan your ride', bookingTitle: 'Where can we take you?', city: 'City', pickup: 'Pickup', destination: 'Destination', pickupHint: 'Enter pickup point', destinationHint: 'Enter destination', locate: 'My location', chooseRide: 'Choose a ride type', cash: 'Cash payment when service is available', estimate: 'Fare shown after routing and pricing are enabled', submit: 'Continue',
     setup: 'Platform in preparation', setupDetail: 'Live booking requires map services and a dedicated production database before rides can be accepted.',
@@ -119,7 +120,7 @@ export default function App() {
             <div className="service-status"><span className="status-dot"/><span>{isSupabaseConfigured ? t.statusReady : t.statusPending}</span></div>
           </div>
           <div className="booking-fields">
-            <div className="form-field city-field"><label htmlFor="city">{t.city}</label><div className="field-control"><MapPin size={18}/><select id="city" value={city} onChange={e => setCity(e.target.value)}>{cities.map(item => <option key={item} value={item}>{item}</option>)}</select><ChevronDown size={16}/></div></div>
+            <div className="form-field city-field"><label htmlFor="city">{t.city}</label><div className="field-control"><MapPin size={18}/><select id="city" value={city} onChange={e => setCity(e.target.value)}>{cities.map(item => <option key={item} value={item}>{rtl ? item : cityLabels[item]}</option>)}</select><ChevronDown size={16}/></div></div>
             <div className="form-field"><label htmlFor="pickup">{t.pickup}</label><div className="field-control"><span className="field-marker marker-green"/><input id="pickup" value={pickup} onChange={e => setPickup(e.target.value)} placeholder={t.pickupHint} autoComplete="street-address"/></div></div>
             <div className="form-field"><label htmlFor="destination">{t.destination}</label><div className="field-control"><span className="field-marker marker-blue"/><input id="destination" value={destination} onChange={e => setDestination(e.target.value)} placeholder={t.destinationHint} autoComplete="off"/></div></div>
           </div>
