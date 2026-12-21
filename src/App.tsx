@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Bell, CarFront, ChevronDown, Clock3, Crosshair, MapPin, Menu, Moon, Navigation, Search, ShieldCheck, Star, Sun, Users, Wallet } from 'lucide-react'
+import { ArrowLeft, Bell, CarFront, ChevronDown, Clock3, Crosshair, MapPin, Menu, Moon, Navigation, ShieldCheck, Star, Sun, Users, Wallet } from 'lucide-react'
 
 type RideType = 'اقتصادية' | 'مريحة' | 'عائلية' | 'فاخرة'
 const cities = ['دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','درعا','السويداء','دير الزور','الرقة','الحسكة','القنيطرة']
