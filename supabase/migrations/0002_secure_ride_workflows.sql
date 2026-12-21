@@ -87,9 +87,9 @@ begin
   if not exists (select 1 from public.cities c where c.id=p_city_id and c.is_active) then
     raise exception 'City is not currently served';
   end if;
-  select greatest(1, ceil(st_distance(
-    st_setsrid(st_makepoint(p_pickup_lng,p_pickup_lat),4326)::geography,
-    st_setsrid(st_makepoint(p_destination_lng,p_destination_lat),4326)::geography
+  select greatest(1, ceil(public.st_distance(
+    public.st_setsrid(public.st_makepoint(p_pickup_lng,p_pickup_lat),4326)::geography,
+    public.st_setsrid(public.st_makepoint(p_destination_lng,p_destination_lat),4326)::geography
   )))::integer into v_distance_m;
   select (base_fare_minor + ceil((v_distance_m::numeric/1000) * per_km_minor))::bigint,
          version, currency_code
@@ -104,8 +104,8 @@ begin
     pickup,destination,estimated_distance_m,estimated_fare_minor,currency_code,pricing_version
   ) values (
     v_user,p_city_id,p_category,'searching',trim(p_pickup_label),trim(p_destination_label),
-    st_setsrid(st_makepoint(p_pickup_lng,p_pickup_lat),4326)::geography,
-    st_setsrid(st_makepoint(p_destination_lng,p_destination_lat),4326)::geography,
+    public.st_setsrid(public.st_makepoint(p_pickup_lng,p_pickup_lat),4326)::geography,
+    public.st_setsrid(public.st_makepoint(p_destination_lng,p_destination_lat),4326)::geography,
     v_distance_m,v_fare,v_currency,v_version
   ) returning id into v_ride_id;
   return v_ride_id;
