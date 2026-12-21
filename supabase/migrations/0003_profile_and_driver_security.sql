@@ -61,12 +61,7 @@ begin
   if p_category not in ('economy','comfort','family','premium') then
     raise exception 'Unsupported driver vehicle category';
   end if;
-  insert into public.profiles(id,role) values(v_user,'driver')
-  on conflict(id) do update set role='driver'
-  where public.profiles.role='passenger';
-  if not exists(select 1 from public.profiles where id=v_user and role='driver') then
-    raise exception 'This account cannot submit a driver application';
-  end if;
+  -- Role elevation is deliberately not performed here; an administrator assigns driver role after review.
   insert into public.drivers(id,status,is_approved) values(v_user,'pending',false)
   on conflict(id) do nothing;
   insert into public.vehicles(driver_id,category,make,model,model_year,color,plate_number,seats,is_approved)
