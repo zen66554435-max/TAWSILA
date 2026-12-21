@@ -73,6 +73,7 @@ declare
   v_ride_id uuid;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
+  if not exists (select 1 from public.profiles p where p.id=v_user and p.role='passenger'::public.user_role and p.is_active) then raise exception 'Active passenger account required'; end if;
   if p_category not in ('economy','comfort','family','premium','delivery') then
     raise exception 'Unsupported ride category';
   end if;
@@ -80,7 +81,8 @@ begin
      or length(trim(coalesce(p_destination_label,''))) not between 2 and 240 then
     raise exception 'Pickup and destination labels are required';
   end if;
-  if p_pickup_lat not between -90 and 90 or p_destination_lat not between -90 and 90
+  if p_pickup_lat is null or p_destination_lat is null or p_pickup_lng is null or p_destination_lng is null
+     or p_pickup_lat not between -90 and 90 or p_destination_lat not between -90 and 90
      or p_pickup_lng not between -180 and 180 or p_destination_lng not between -180 and 180 then
     raise exception 'Invalid coordinates';
   end if;
@@ -91,6 +93,7 @@ begin
     public.st_setsrid(public.st_makepoint(p_pickup_lng,p_pickup_lat),4326)::geography,
     public.st_setsrid(public.st_makepoint(p_destination_lng,p_destination_lat),4326)::geography
   )))::integer into v_distance_m;
+  if v_distance_m > 300000 then raise exception 'Trip exceeds supported distance'; end if;
   select (base_fare_minor + ceil((v_distance_m::numeric/1000) * per_km_minor))::bigint,
          version, currency_code
     into v_fare, v_version, v_currency
@@ -99,6 +102,7 @@ begin
    order by version desc, updated_at desc
    limit 1;
   if v_fare is null then raise exception 'Pricing is not configured for this city and ride type'; end if;
+  if v_fare < 0 or v_fare > 100000000000 then raise exception 'Calculated fare is outside supported range'; end if;
   insert into public.rides(
     passenger_id,city_id,category,status,pickup_label,destination_label,
     pickup,destination,estimated_distance_m,estimated_fare_minor,currency_code,pricing_version
