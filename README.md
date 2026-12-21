@@ -37,3 +37,7 @@ Connect GitHub repository `zen66554435-max/TAWSILA`. Set `VITE_SUPABASE_URL` and
 
 ## Current implementation boundary
 The repository contains the initial booking experience, typed domain models, Supabase client/service scaffolding and database workflow migrations. These migrations are a foundation, not proof of a fully operational dispatch business. Before launch, complete and verify map/routing integration, realtime offers, driver document review, admin operations, notification delivery, legal/privacy content, abuse controls, observability, backups and real-device QA.
+
+
+## Deployment branch
+Cloudflare Pages production deployment is configured to track `feature/production-foundation` while the project is being validated. Merge to `main` only after production readiness review.
