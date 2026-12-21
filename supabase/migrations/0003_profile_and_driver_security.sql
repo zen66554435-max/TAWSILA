@@ -98,7 +98,7 @@ begin
     raise exception 'Invalid coordinates';
   end if;
   update public.drivers
-     set last_location=st_setsrid(st_makepoint(p_lng,p_lat),4326)::geography,
+     set last_location=public.st_setsrid(public.st_makepoint(p_lng,p_lat),4326)::geography,
          last_location_at=now()
    where id=v_user and is_approved and status in ('online','on_trip');
   if not found then raise exception 'Driver is not approved or not available'; end if;
