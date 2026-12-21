@@ -1,9 +1,13 @@
 import { supabase } from './supabase'
 import type { RideRequest } from '../types'
 
-export async function createRideRequest(input: RideRequest) {
-  if (!supabase) throw new Error('خدمة الرحلات غير مهيأة بعد. أضف إعدادات Supabase أولاً.')
-  const { data, error } = await supabase.rpc('create_ride_request', {
+function client() {
+  if (!supabase) throw new Error('خدمة الرحلات غير مهيأة. أضف إعدادات Supabase أولاً.')
+  return supabase
+}
+
+export async function createRideRequest(input: RideRequest): Promise<string> {
+  const { data, error } = await client().rpc('create_ride_request', {
     p_city_id: input.city_id,
     p_category: input.category,
     p_pickup_label: input.pickup_label,
@@ -14,5 +18,25 @@ export async function createRideRequest(input: RideRequest) {
     p_destination_lng: input.destination_lng
   })
   if (error) throw error
-  return data
+  return data as string
+}
+
+export async function acceptRide(rideId: string): Promise<void> {
+  const { error } = await client().rpc('accept_ride', { p_ride_id: rideId })
+  if (error) throw error
+}
+
+export async function setRideProgress(rideId: string, action: 'start' | 'complete'): Promise<void> {
+  const { error } = await client().rpc('set_ride_progress', { p_ride_id: rideId, p_action: action })
+  if (error) throw error
+}
+
+export async function cancelRide(rideId: string, reason?: string): Promise<void> {
+  const { error } = await client().rpc('cancel_ride', { p_ride_id: rideId, p_reason: reason ?? null })
+  if (error) throw error
+}
+
+export async function confirmCashPayment(rideId: string): Promise<void> {
+  const { error } = await client().rpc('confirm_cash_payment', { p_ride_id: rideId })
+  if (error) throw error
 }
