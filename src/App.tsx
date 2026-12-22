@@ -1,175 +1,82 @@
-import { useState } from 'react'
-import {
-  ArrowLeft, ArrowUpLeft, CarFront, Check, ChevronDown, Clock3,
-  Globe2, Headphones, MapPin, Menu, Moon, Navigation, ShieldCheck,
-  Sparkles, Sun, Users, Wallet, X, Zap
-} from 'lucide-react'
-import { isSupabaseConfigured } from './services/supabase'
+import { useEffect, useState } from 'react'
+import { ArrowDown, ArrowUpLeft, ArrowUpRight, Globe2, Menu, X, Navigation, MoveUpRight, Smartphone, Users, MapPin, ShieldCheck } from 'lucide-react'
 
-type RideType = 'economy' | 'comfort' | 'family' | 'premium'
-type Language = 'ar' | 'en'
+type Lang = 'ar' | 'en'
+const chapters = ['beginning','idea','passengers','drivers','syria','next']
+const damascus = 'https://commons.wikimedia.org/wiki/Special:FilePath/Damascus%20from%20qasioun%20mountain.jpg'
+const oldDamascus = 'https://commons.wikimedia.org/wiki/Special:FilePath/Umayyad%20Mosque%2C%20Mount%20Qasioun%2C%20Old%20Damascus.jpg'
+const street = 'https://commons.wikimedia.org/wiki/Special:FilePath/Damascus%2C%20Syria%2C%20The%20streets%20of%20central%20Damascus.jpg'
 
-const cities = ['دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','درعا','السويداء','دير الزور','الرقة','الحسكة','القنيطرة']
-const cityLabels: Record<string, string> = { 'دمشق':'Damascus','حلب':'Aleppo','حمص':'Homs','حماة':'Hama','اللاذقية':'Latakia','طرطوس':'Tartus','إدلب':'Idlib','درعا':'Daraa','السويداء':'As-Suwayda','دير الزور':'Deir ez-Zor','الرقة':'Raqqa','الحسكة':'Al-Hasakah','القنيطرة':'Quneitra' }
-const rideTypes: { id: RideType; icon: typeof CarFront; ar: string; en: string; detailAr: string; detailEn: string }[] = [
-  { id: 'economy', icon: CarFront, ar: 'اقتصادية', en: 'Economy', detailAr: 'مشاويرك اليومية ببساطة', detailEn: 'Everyday rides, made simple' },
-  { id: 'comfort', icon: Sparkles, ar: 'مريحة', en: 'Comfort', detailAr: 'مساحة وراحة أكثر', detailEn: 'More room, more comfort' },
-  { id: 'family', icon: Users, ar: 'عائلية', en: 'Family', detailAr: 'رحلات العائلة والأمتعة', detailEn: 'Space for family and luggage' },
-  { id: 'premium', icon: Zap, ar: 'فاخرة', en: 'Premium', detailAr: 'رحلة بمستوى مختلف', detailEn: 'A more refined journey' },
-]
-
-const copy = {
-  ar: {
-    nav: ['الرئيسية','كيف تعمل','للسائقين','عن توصيلة'],
-    signIn: 'ابدأ الآن', eyebrow: 'حركة أذكى، لكل يوم', titleA: 'كل طريق يبدأ', titleB: 'بخطوة توصيلة.', intro: 'تنقّل داخل سوريا بتجربة بسيطة وواضحة. اختر وجهتك، تعرّف على خيارات الرحلة، وخلك على اطلاع بكل خطوة.',
-    safe: 'تجربة واضحة', fast: 'خطوات سهلة', local: 'مصممة لسوريا',
-    bookingTag: 'خطّط لمشوارك', bookingTitle: 'إلى أين نوصلك؟', city: 'المدينة', pickup: 'من وين؟', destination: 'لوين؟', pickupHint: 'نقطة الانطلاق', destinationHint: 'الوجهة المطلوبة', locate: 'موقعي', chooseRide: 'اختر نوع الرحلة', cash: 'الدفع النقدي عند توفر الخدمة', estimate: 'السعر يُعرض بعد تفعيل المسارات والتسعير', submit: 'تابع طلب الرحلة',
-    setup: 'المنصة قيد التجهيز', setupDetail: 'الحجز الفعلي يحتاج إعداد الخرائط ومشروع قاعدة البيانات المخصص قبل استقبال الرحلات.',
-    driverTitle: 'قد سيارتك. وكن جزءاً من الحركة.', driverText: 'انضم إلى شبكة السائقين عند إطلاق الخدمة في مدينتك. نراجع بيانات السائق والمركبة قبل التفعيل.', driverCta: 'معلومات السائقين',
-    howTag: 'بكل بساطة', howTitle: 'ثلاث خطوات، ومشوارك أوضح', step1: 'حدد وجهتك', step1d: 'اختر المدينة وأدخل نقطة الانطلاق والوجهة.', step2: 'اختر رحلتك', step2d: 'حدد الفئة المناسبة لاحتياجك.', step3: 'تابع مشوارك', step3d: 'عند الإطلاق، ستتمكن من متابعة تفاصيل الرحلة من التطبيق.',
-    trustTag: 'مصممة حول احتياجاتك', trustTitle: 'تنقّل بثقة ووضوح', trust1: 'معلومات واضحة', trust1d: 'نعرض تفاصيل الخدمة والأسعار قبل تأكيد أي رحلة.', trust2: 'خصوصيتك مهمة', trust2d: 'بيانات الحساب والرحلات محمية بصلاحيات وصول مناسبة.', trust3: 'دعم ومساندة', trust3d: 'قنوات مساعدة مخصصة للركاب والسائقين عند الإطلاق.',
-    footerLine: 'من سوريا، لكل مشوار.', footerAbout: 'منصة نقل ذكي قيد التطوير لتسهيل التنقل داخل المدن السورية.', rights: 'جميع الحقوق محفوظة.', noticeMissing: 'أدخل نقطة الانطلاق والوجهة للمتابعة.', noticePending: 'واجهة الحجز جاهزة بصرياً، لكن إرسال الرحلات غير مفعّل بعد. نحتاج أولاً إلى ربط الخرائط وإكمال إعداد الخدمة.', close: 'إغلاق', menu: 'فتح القائمة', language: 'English', statusReady: 'إعداد قاعدة البيانات متوفر', statusPending: 'إعداد الخدمة مطلوب'
-  },
-  en: {
-    nav: ['Home','How it works','For drivers','About TAWSiLA'],
-    signIn: 'Get started', eyebrow: 'Smarter mobility, every day', titleA: 'Every journey starts', titleB: 'with TAWSiLA.', intro: 'Move around Syria with a simpler, clearer experience. Choose your destination, explore ride options, and stay informed at every step.',
-    safe: 'Clear experience', fast: 'Simple steps', local: 'Made for Syria',
-    bookingTag: 'Plan your ride', bookingTitle: 'Where can we take you?', city: 'City', pickup: 'Pickup', destination: 'Destination', pickupHint: 'Enter pickup point', destinationHint: 'Enter destination', locate: 'My location', chooseRide: 'Choose a ride type', cash: 'Cash payment when service is available', estimate: 'Fare shown after routing and pricing are enabled', submit: 'Continue',
-    setup: 'Platform in preparation', setupDetail: 'Live booking requires map services and a dedicated production database before rides can be accepted.',
-    driverTitle: 'Drive with us. Move your city forward.', driverText: 'Join the driver network when service launches in your city. Driver and vehicle details are reviewed before activation.', driverCta: 'Driver information',
-    howTag: 'A simpler way', howTitle: 'Three steps to a clearer journey', step1: 'Set your destination', step1d: 'Choose a city and enter your pickup and destination.', step2: 'Choose your ride', step2d: 'Select the category that fits your needs.', step3: 'Follow your trip', step3d: 'At launch, you will be able to follow your ride details in the app.',
-    trustTag: 'Built around your needs', trustTitle: 'Move with confidence', trust1: 'Clear information', trust1d: 'Service details and fares will be shown before a ride is confirmed.', trust2: 'Your privacy matters', trust2d: 'Account and ride data are protected with appropriate access controls.', trust3: 'Help when needed', trust3d: 'Dedicated support for passengers and drivers at launch.',
-    footerLine: 'From Syria, for every journey.', footerAbout: 'A smart mobility platform in development, designed for easier travel across Syrian cities.', rights: 'All rights reserved.', noticeMissing: 'Enter both pickup and destination to continue.', noticePending: 'The booking interface is ready, but ride submission is not enabled yet. Map integration and service setup are still required.', close: 'Close', menu: 'Open menu', language: 'العربية', statusReady: 'Database settings detected', statusPending: 'Service setup required'
-  }
+const words = {
+ ar: {
+  nav:['البداية','الفكرة','للركاب','للسائقين','سوريا','حمّل التطبيق'],
+  chapter:'فصل', begin:'ابدأ الرحلة', scroll:'مرّر للاستكشاف',
+  hero:'سوريا تتحرك.\nوتوصيلة تربط الطريق.', heroSub:'منصة تنقل ذكية تجمع الركاب بالسائقين، وتقرّب المسافات بتجربة رقمية صُممت لسوريا.',
+  idea:'طريق أوضح،\nوتجربة أبسط.', ideaSub:'توصيلة منصة رقمية تربط من يريد الوصول، بمن يقدم الرحلة. كل شيء يبدأ من تطبيق واحد، بخطوات واضحة.',
+  passenger:'مشوارك يبدأ\nمن هاتفك.', passengerSub:'افتح التطبيق، حدد نقطة الانطلاق والوجهة، أرسل طلبك، وتابع تفاصيل رحلتك من مكان واحد.',
+  driver:'مقعدك في\nقصة الحركة.', driverSub:'إذا كنت تملك مركبة، يمكنك التقدم للانضمام إلى شبكة السائقين. تُراجع بياناتك قبل تفعيل الحساب.',
+  syria:'مدنٌ نعرفها.\nوطرقٌ تجمعنا.', syriaSub:'من دمشق القديمة إلى مدن الساحل والداخل؛ سوريا هي مصدر إلهام توصيلة. ظهور المدينة هنا لا يعني أن الخدمة متاحة فيها حالياً.',
+  next:'الخطوة التالية\nتبدأ مع توصيلة.', nextSub:'اكتشف تجربة التنقل التي نبنيها لسوريا.',
+  rider:'أنا راكب', driverCta:'أنا سائق', explore:'اكتشف الحكاية', learn:'كيف تعمل توصيلة',
+  step1:'حدد وجهتك', step1d:'اختر نقطة الانطلاق والوجهة داخل التطبيق.',
+  step2:'أرسل طلبك', step2d:'استعرض تفاصيل الخدمة المتاحة وأرسل طلب الرحلة.',
+  step3:'تابع رحلتك', step3d:'تابع معلومات الرحلة من التطبيق عند توفر الخدمة.',
+  driverSteps:'كيف تنضم؟', driverStep1:'قدّم بياناتك', driverStep2:'أرسل معلومات المركبة والوثائق المطلوبة.', driverStep3:'انتظر المراجعة', driverStep4:'بعد الموافقة وتفعيل الحساب، يمكنك استخدام التطبيق كسائق.',
+  download:'تحميل التطبيق', coming:'روابط المتاجر ستضاف عند نشر التطبيق رسمياً',
+  footer:'من سوريا، لكل مشوار.', restart:'ابدأ من جديد', menu:'فتح القائمة', sound:'الصوت مغلق'
+ },
+ en: {
+  nav:['Beginning','The idea','Passengers','Drivers','Our Syria','Get the app'],
+  chapter:'CHAPTER', begin:'Begin the journey', scroll:'SCROLL TO EXPLORE',
+  hero:'Syria is moving.\nTAWSiLA connects the way.', heroSub:'A smart mobility platform connecting passengers and drivers through a digital experience made for Syria.',
+  idea:'A clearer way.\nA simpler journey.', ideaSub:'TAWSiLA connects people who need a ride with people who provide one. One platform, clear steps.',
+  passenger:'Your journey\nbegins in your hand.', passengerSub:'Open the app, set your pickup and destination, request a ride, and follow your trip in one place.',
+  driver:'Your place in\na moving story.', driverSub:'Own a vehicle? Apply to join the driver network. Your details are reviewed before account activation.',
+  syria:'Cities we know.\nRoads that connect.', syriaSub:'From old Damascus to the coast and inland cities, Syria inspires TAWSiLA. Featured cities do not imply current service availability.',
+  next:'The next move\nstarts with TAWSiLA.', nextSub:'Discover the mobility experience we are building for Syria.',
+  rider:'I am a passenger', driverCta:'I am a driver', explore:'Explore the story', learn:'How TAWSiLA works',
+  step1:'Set your destination', step1d:'Choose your pickup point and destination in the app.',
+  step2:'Request your ride', step2d:'Review available service details and submit your request.',
+  step3:'Follow your journey', step3d:'Follow your ride information in the app when service is available.',
+  driverSteps:'How to join', driverStep1:'Apply with your details', driverStep2:'Submit vehicle information and required documents.', driverStep3:'Wait for review', driverStep4:'After approval and activation, use the driver app.',
+  download:'Get the app', coming:'Official store links will appear after release',
+  footer:'From Syria, for every journey.', restart:'Begin again', menu:'Open menu', sound:'Sound off'
+ }
 }
 
 export default function App() {
-  const [language, setLanguage] = useState<Language>('ar')
-  const [dark, setDark] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [city, setCity] = useState('دمشق')
-  const [pickup, setPickup] = useState('')
-  const [destination, setDestination] = useState('')
-  const [ride, setRide] = useState<RideType>('economy')
-  const [notice, setNotice] = useState('')
-  const t = copy[language]
-  const rtl = language === 'ar'
-
-  function continueBooking() {
-    if (!pickup.trim() || !destination.trim()) {
-      setNotice(t.noticeMissing)
-      return
-    }
-    setNotice(t.noticePending)
-  }
-
-  return (
-    <div className={dark ? 'site-shell theme-dark' : 'site-shell'} dir={rtl ? 'rtl' : 'ltr'} lang={language}>
-      <header className="site-header">
-        <div className="header-inner">
-          <button className="icon-button menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={t.menu} aria-expanded={menuOpen}>
-            {menuOpen ? <X size={20}/> : <Menu size={20}/>}
-          </button>
-          <a className="brand" href="#home" aria-label="TAWSiLA home">
-            <span className="brand-symbol"><Navigation size={22}/></span>
-            <span className="brand-copy"><strong>توصيلة</strong><small>TAWSiLA · SMART MOBILITY</small></span>
-          </a>
-          <nav className={menuOpen ? 'main-nav nav-open' : 'main-nav'} aria-label={rtl ? 'التنقل الرئيسي' : 'Main navigation'}>
-            <a href="#home" onClick={() => setMenuOpen(false)}>{t.nav[0]}</a>
-            <a href="#how" onClick={() => setMenuOpen(false)}>{t.nav[1]}</a>
-            <a href="#drivers" onClick={() => setMenuOpen(false)}>{t.nav[2]}</a>
-            <a href="#about" onClick={() => setMenuOpen(false)}>{t.nav[3]}</a>
-          </nav>
-          <div className="header-actions">
-            <button className="icon-button" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}><span className="desktop-icon">{dark ? <Sun size={18}/> : <Moon size={18}/>}</span></button>
-            <button className="language-button" onClick={() => { setLanguage(rtl ? 'en' : 'ar'); setMenuOpen(false) }}><Globe2 size={16}/><span>{t.language}</span></button>
-            <a className="header-cta" href="#booking">{t.signIn}<ArrowUpLeft size={16}/></a>
-          </div>
-        </div>
-      </header>
-
-      <main id="home">
-        <section className="hero-section">
-          <div className="hero-content">
-            <div className="eyebrow"><span className="eyebrow-dot"/> {t.eyebrow}</div>
-            <h1>{t.titleA}<br/><span>{t.titleB}</span></h1>
-            <p className="hero-description">{t.intro}</p>
-            <div className="hero-benefits">
-              <span><ShieldCheck size={17}/>{t.safe}</span>
-              <span><Zap size={17}/>{t.fast}</span>
-              <span><MapPin size={17}/>{t.local}</span>
-            </div>
-            <a href="#booking" className="hero-link">{t.submit}<ArrowLeft size={17}/></a>
-          </div>
-          <div className="hero-visual" aria-label={rtl ? 'تصميم توضيحي لمسار رحلة' : 'Illustration of a ride route'} role="img">
-            <div className="visual-grid"/>
-            <div className="map-orbit orbit-a"/><div className="map-orbit orbit-b"/>
-            <div className="route-path"><span className="route-start"/><span className="route-end"/></div>
-            <div className="visual-road road-a"/><div className="visual-road road-b"/>
-            <div className="map-label label-a"><MapPin size={14}/><span>{rtl ? 'نقطة الانطلاق' : 'Pickup point'}</span></div>
-            <div className="map-label label-b"><Navigation size={14}/><span>{rtl ? 'وجهتك' : 'Your destination'}</span></div>
-            <div className="vehicle-orb"><div className="vehicle-halo"/><CarFront size={76} strokeWidth={1.35}/></div>
-            <div className="visual-chip chip-top"><span className="chip-icon"><ShieldCheck size={16}/></span><span><b>{rtl ? 'رحلتك أولويتنا' : 'Your ride matters'}</b><small>{rtl ? 'وضوح في كل خطوة' : 'Clarity at every step'}</small></span></div>
-            <div className="visual-chip chip-bottom"><span className="chip-icon cyan"><Clock3 size={16}/></span><span><b>{rtl ? 'تنقّل أسهل' : 'A simpler journey'}</b><small>{rtl ? 'تجربة مصممة لك' : 'Designed around you'}</small></span></div>
-          </div>
-        </section>
-
-        <section className="booking-section" id="booking" aria-labelledby="booking-title">
-          <div className="booking-heading">
-            <div><span className="section-label">{t.bookingTag}</span><h2 id="booking-title">{t.bookingTitle}</h2></div>
-            <div className="service-status"><span className="status-dot"/><span>{isSupabaseConfigured ? t.statusReady : t.statusPending}</span></div>
-          </div>
-          <div className="booking-fields">
-            <div className="form-field city-field"><label htmlFor="city">{t.city}</label><div className="field-control"><MapPin size={18}/><select id="city" value={city} onChange={e => setCity(e.target.value)}>{cities.map(item => <option key={item} value={item}>{rtl ? item : cityLabels[item]}</option>)}</select><ChevronDown size={16}/></div></div>
-            <div className="form-field"><label htmlFor="pickup">{t.pickup}</label><div className="field-control"><span className="field-marker marker-green"/><input id="pickup" value={pickup} onChange={e => setPickup(e.target.value)} placeholder={t.pickupHint} autoComplete="street-address"/></div></div>
-            <div className="form-field"><label htmlFor="destination">{t.destination}</label><div className="field-control"><span className="field-marker marker-blue"/><input id="destination" value={destination} onChange={e => setDestination(e.target.value)} placeholder={t.destinationHint} autoComplete="off"/></div></div>
-          </div>
-          <div className="ride-choice-heading"><span>{t.chooseRide}</span><small>{t.estimate}</small></div>
-          <div className="ride-options">
-            {rideTypes.map(item => {
-              const Icon = item.icon
-              return <button type="button" key={item.id} className={ride === item.id ? 'ride-card ride-selected' : 'ride-card'} onClick={() => setRide(item.id)} aria-pressed={ride === item.id}>
-                <span className="ride-icon"><Icon size={21}/></span><span className="ride-copy"><b>{rtl ? item.ar : item.en}</b><small>{rtl ? item.detailAr : item.detailEn}</small></span>{ride === item.id && <span className="selected-check"><Check size={13}/></span>}
-              </button>
-            })}
-          </div>
-          <div className="booking-bottom">
-            <div className="cash-note"><Wallet size={17}/><span>{t.cash}</span></div>
-            <button className="primary-button" type="button" onClick={continueBooking}>{t.submit}<ArrowLeft size={18}/></button>
-          </div>
-          {notice && <div className="inline-notice" role="status"><span>{notice}</span><button onClick={() => setNotice('')} aria-label={t.close}><X size={16}/></button></div>}
-          <p className="booking-disclaimer"><ShieldCheck size={14}/>{t.setupDetail}</p>
-        </section>
-
-        <section className="steps-section" id="how">
-          <div className="section-heading"><span className="section-label">{t.howTag}</span><h2>{t.howTitle}</h2></div>
-          <div className="steps-grid">
-            {[{n:'01',icon:MapPin,title:t.step1,desc:t.step1d},{n:'02',icon:CarFront,title:t.step2,desc:t.step2d},{n:'03',icon:Navigation,title:t.step3,desc:t.step3d}].map(step => {
-              const Icon = step.icon
-              return <article className="step-card" key={step.n}><span className="step-number">{step.n}</span><span className="step-icon"><Icon size={22}/></span><h3>{step.title}</h3><p>{step.desc}</p></article>
-            })}
-          </div>
-        </section>
-
-        <section className="driver-section" id="drivers">
-          <div className="driver-graphic"><div className="driver-ring ring-one"/><div className="driver-ring ring-two"/><div className="driver-car"><CarFront size={90} strokeWidth={1.25}/></div><span className="driver-spark spark-one"/><span className="driver-spark spark-two"/></div>
-          <div className="driver-copy"><span className="section-label">{rtl ? 'لشركاء الطريق' : 'FOR OUR ROAD PARTNERS'}</span><h2>{t.driverTitle}</h2><p>{t.driverText}</p><a href="#about" className="outline-button">{t.driverCta}<ArrowLeft size={17}/></a></div>
-        </section>
-
-        <section className="trust-section" id="about">
-          <div className="section-heading"><span className="section-label">{t.trustTag}</span><h2>{t.trustTitle}</h2></div>
-          <div className="trust-grid">
-            <article><span className="trust-icon"><ShieldCheck size={22}/></span><h3>{t.trust1}</h3><p>{t.trust1d}</p></article>
-            <article><span className="trust-icon"><Headphones size={22}/></span><h3>{t.trust3}</h3><p>{t.trust3d}</p></article>
-            <article><span className="trust-icon"><Users size={22}/></span><h3>{t.trust2}</h3><p>{t.trust2d}</p></article>
-          </div>
-        </section>
-      </main>
-
-      <footer className="site-footer">
-        <div className="footer-main"><a className="brand footer-brand" href="#home"><span className="brand-symbol"><Navigation size={20}/></span><span className="brand-copy"><strong>توصيلة</strong><small>TAWSiLA · SMART MOBILITY</small></span></a><p>{t.footerAbout}</p><div className="footer-links"><a href="#how">{t.nav[1]}</a><a href="#drivers">{t.nav[2]}</a><a href="#about">{t.nav[3]}</a></div></div>
-        <div className="footer-bottom"><span>{t.footerLine}</span><small>© {new Date().getFullYear()} TAWSiLA. {t.rights}</small></div>
-      </footer>
-    </div>
-  )
+ const [lang,setLang]=useState<Lang>('ar')
+ const [active,setActive]=useState(0)
+ const [menu,setMenu]=useState(false)
+ const t=words[lang], rtl=lang==='ar'
+ useEffect(()=>{
+  const nodes=chapters.map(id=>document.getElementById(id)).filter(Boolean) as HTMLElement[]
+  const observer=new IntersectionObserver(entries=>{
+   entries.forEach(entry=>{if(entry.isIntersecting){const i=chapters.indexOf(entry.target.id);if(i>=0)setActive(i)}})
+  },{rootMargin:'-35% 0px -45% 0px',threshold:0})
+  nodes.forEach(node=>observer.observe(node))
+  return ()=>observer.disconnect()
+ },[])
+ const go=(id:string)=>{document.getElementById(id)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setMenu(false)}
+ return <div className="experience" dir={rtl?'rtl':'ltr'} lang={lang}>
+  <header className="topbar"><a className="wordmark" href="#beginning"><span className="mark"><Navigation size={19}/></span><span><b>توصيلة</b><small>TAWSiLA / SMART MOBILITY</small></span></a>
+   <nav className={menu?'nav-links open':'nav-links'}>{chapters.map((id,i)=><button key={id} className={active===i?'nav-active':''} onClick={()=>go(id)}>{t.nav[i]}</button>)}</nav>
+   <div className="top-actions"><button className="lang" onClick={()=>setLang(rtl?'en':'ar')}><Globe2 size={16}/>{rtl?'EN':'عربي'}</button><button className="menu-button" onClick={()=>setMenu(!menu)} aria-label={t.menu}>{menu?<X/>:<Menu/>}</button></div>
+  </header>
+  <aside className="chapter-rail"><span>{String(active+1).padStart(2,'0')}</span><i/><span>06</span><small>{t.chapter}</small></aside>
+  <main>
+   <section className="chapter hero" id="beginning">
+    <div className="hero-photo" style={{backgroundImage:'url('+damascus+')'}}/>
+    <div className="hero-shade"/>
+    <div className="hero-copy"><span className="kicker">TAWSiLA — SYRIA / 01—06</span><h1>{t.hero.split('\n').map((s,i)=><span key={i}>{s}</span>)}</h1><p>{t.heroSub}</p><div className="hero-actions"><button className="pill-button" onClick={()=>go('idea')}>{t.begin}<MoveUpRight size={17}/></button><button className="text-button" onClick={()=>go('passengers')}>{t.rider}</button></div></div>
+    <div className="scroll-cue"><span>{t.scroll}</span><ArrowDown size={16}/></div><span className="hero-index">33°30′ N&nbsp; 36°17′ E / DAMASCUS</span>
+   </section>
+   <section className="chapter idea" id="idea"><div className="chapter-meta"><span>02 / THE IDEA</span><span>CONNECTING PEOPLE & PLACES</span></div><div className="idea-layout"><div><p className="eyebrow">{t.chapter} 02 — THE IDEA</p><h2>{t.idea.split('\n').map((s,i)=><span key={i}>{s}</span>)}</h2></div><div className="idea-side"><p>{t.ideaSub}</p><div className="connection-art"><span className="node node-a"><Users/></span><span className="connection-line"/><span className="node node-b"><Navigation/></span><span className="connection-caption">PASSENGER <b>↔</b> DRIVER</span></div></div></div></section>
+   <section className="chapter passenger" id="passengers"><div className="photo-panel passenger-photo" style={{backgroundImage:'url('+oldDamascus+')'}}/><div className="chapter-copy"><p className="eyebrow">03 — FOR PASSENGERS</p><h2>{t.passenger.split('\n').map((s,i)=><span key={i}>{s}</span>)}</h2><p>{t.passengerSub}</p><div className="steps"><article><b>01</b><div><h3>{t.step1}</h3><p>{t.step1d}</p></div></article><article><b>02</b><div><h3>{t.step2}</h3><p>{t.step2d}</p></div></article><article><b>03</b><div><h3>{t.step3}</h3><p>{t.step3d}</p></div></article></div><button className="underlink" onClick={()=>go('next')}>{t.download}<ArrowUpLeft size={17}/></button></div><div className="floating-phone"><div className="phone-speaker"/><div className="phone-screen"><span className="phone-brand">TAWSiLA</span><div className="phone-map"><span/><i/><b/></div><small>{t.step1}</small><strong>{rtl?'إلى أين نوصلك؟':'Where to?'}</strong><div className="phone-input"/><div className="phone-input short"/></div></div></section>
+   <section className="chapter driver" id="drivers"><div className="driver-image" style={{backgroundImage:'url('+street+')'}}/><div className="driver-overlay"/><div className="driver-content"><p className="eyebrow">04 — FOR DRIVERS</p><h2>{t.driver.split('\n').map((s,i)=><span key={i}>{s}</span>)}</h2><p>{t.driverSub}</p><h3>{t.driverSteps}</h3><div className="driver-steps"><span><b>01</b>{t.driverStep1}</span><span><b>02</b>{t.driverStep2}</span><span><b>03</b>{t.driverStep3}</span><span><b>04</b>{t.driverStep4}</span></div><a className="pill-button" href="mailto:drivers@tawsila.app">{t.driverCta}<MoveUpRight size={17}/></a></div></section>
+   <section className="chapter syria" id="syria"><div className="syria-head"><p className="eyebrow">05 — OUR SYRIA</p><h2>{t.syria.split('\n').map((s,i)=><span key={i}>{s}</span>)}</h2><p>{t.syriaSub}</p></div><div className="city-triptych"><figure className="city-large"><img src={damascus} loading="lazy" alt="Damascus viewed from Mount Qasioun"/><figcaption><b>دمشق</b><small>DAMASCUS / 01</small></figcaption></figure><figure><img src={oldDamascus} loading="lazy" alt="Umayyad Mosque and old Damascus"/><figcaption><b>دمشق القديمة</b><small>OLD CITY / 02</small></figcaption></figure><figure><img src={street} loading="lazy" alt="Streets of central Damascus"/><figcaption><b>حكاية مدينة</b><small>THE CITY / 03</small></figcaption></figure></div></section>
+   <section className="chapter finale" id="next"><div className="final-photo" style={{backgroundImage:'url('+damascus+')'}}/><div className="final-shade"/><div className="final-content"><span className="eyebrow">06 — THE NEXT MOVE</span><h2>{t.next.split('\n').map((s,i)=><span key={i}>{s}</span>)}</h2><p>{t.nextSub}</p><div className="store-actions"><button className="pill-button" disabled>{t.download}<MoveUpRight size={17}/></button><small>{t.coming}</small></div></div><button className="restart" onClick={()=>go('beginning')}><ArrowUpRight size={16}/>{t.restart}</button><div className="final-wordmark">TAWSiLA<span>SYRIA / SMART MOBILITY</span></div></section>
+  </main>
+  <footer className="footer"><a className="wordmark" href="#beginning"><span className="mark"><Navigation size={18}/></span><span><b>توصيلة</b><small>TAWSiLA / SMART MOBILITY</small></span></a><p>{t.footer}</p><span>© {new Date().getFullYear()} TAWSiLA</span></footer>
+ </div>
 }
