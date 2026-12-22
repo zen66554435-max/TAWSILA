@@ -41,3 +41,8 @@ The repository contains the initial booking experience, typed domain models, Sup
 
 ## Deployment branch
 Cloudflare Pages production deployment is configured to track `feature/production-foundation` while the project is being validated. Merge to `main` only after production readiness review.
+
+
+## Immersive website
+
+The public-facing TAWSiLA website now uses a six-chapter visual story for passengers and drivers. The app's booking services and backend are kept separate from this brand website experience.
